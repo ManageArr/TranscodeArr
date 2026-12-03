@@ -17,9 +17,27 @@ not the running build - the exact failure the version field exists to prevent.
 Entries are grouped by what they mean for someone running this, not by which
 file moved.
 
-`1.7.5` is the release to run. Everything in the sections below is in it and is
+`1.8.0` is the release to run. Everything in the sections below is in it and is
 still true; those sections are kept because the reasoning behind each rule is
 the point of this file, and the patch releases changed little of it.
+
+## [1.8.0] - 2026-12-03
+
+### Added
+
+- **NVENC survives a host whose NVIDIA driver halves do not match.** QNAP QTS
+  6.1 installs a 575.64.05 kernel module while its NVIDIA GPU Runtime carries
+  580.159.04 libraries, so a container on `nvidia-runtime` dies at create with
+  `driver/library version mismatch` and never starts - and Docker does not
+  retry a create failure, so it stays down until someone looks. Run without the
+  runtime and pass `/dev/nvidia*` in directly (new option 5 in the example
+  compose file): at every start the entrypoint reads the loaded driver version,
+  and if no libraries for exactly that version are present it downloads
+  NVIDIA's own driver package once, extracts only the user-space libraries into
+  `/config/nvidia/<version>` and puts them on the library path. The next driver
+  change costs one more download, not an outage. Any failure leaves the
+  container starting on the CPU instead. `NVIDIA_LIB_FETCH=false` turns the
+  download off; with the runtime injecting matching libraries nothing runs.
 
 ## [1.7.5] - 2026-09-10
 

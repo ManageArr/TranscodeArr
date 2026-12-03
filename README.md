@@ -919,6 +919,39 @@ tested at boot, so the list already says which of them this box can run.
 
 On QNAP Container Station the NVIDIA runtime is registered as `nvidia-runtime`.
 
+### When the host's NVIDIA driver halves do not match
+
+NVENC needs user-space libraries of **exactly** the same version as the kernel
+module the host has loaded. Some hosts ship the two out of step: QNAP QTS 6.1
+installs a 575.64.05 kernel module while its NVIDIA GPU Runtime package carries
+580.159.04 libraries, so every container using `nvidia-runtime` dies at create
+with `nvml error: driver/library version mismatch` and never starts.
+
+The fix is to leave the NVIDIA runtime out and pass the device nodes in
+directly (option 5 in `docker-compose.example.yml`):
+
+```yaml
+devices:
+  - /dev/nvidia0
+  - /dev/nvidiactl
+  - /dev/nvidia-uvm
+  - /dev/nvidia-uvm-tools
+  - /dev/nvidia-modeset
+```
+
+At every start the entrypoint reads the loaded driver version from
+`/proc/driver/nvidia/version`. If no libraries for that exact version are in
+the container, it downloads NVIDIA's own driver package for it once (about
+380 MB), extracts only the user-space libraries into `/config/nvidia/<version>`
+and puts them on the library path. A later firmware update that changes the
+kernel module just triggers one more download on the next start. Nothing is
+installed on the host.
+
+If the download fails (no internet, NVIDIA unreachable), the container still
+starts and the boot probe falls back to the CPU; `/healthz` shows it. Set
+`NVIDIA_LIB_FETCH=false` to turn the download off. When the NVIDIA runtime has
+already injected matching libraries, none of this runs.
+
 ### Throttling ffmpeg
 
 Three optional settings that make an encode yield to whatever else the box is
@@ -1429,6 +1462,7 @@ runtime. They describe the container's shape rather than its configuration.
 | `PGID` | `1000` | The gid, likewise. |
 | `NVIDIA_DRIVER_CAPABILITIES` | `compute,video,utility` | Set by the image. `compute` is not optional: NVENC initializes through CUDA and dies at `cuInit` without libcuda. |
 | `NVIDIA_VISIBLE_DEVICES` | `all` | Set by the image. |
+| `NVIDIA_LIB_FETCH` | `true` | With `/dev/nvidia*` passed in and no matching libraries injected, download NVIDIA's libraries for the loaded driver into `/config/nvidia/<version>` at startup. `false` turns that off. See [When the host's NVIDIA driver halves do not match](#when-the-hosts-nvidia-driver-halves-do-not-match). |
 
 ### Settings, and the env vars that seed them
 
@@ -2427,6 +2461,10 @@ they are things that actually happened, and because the middle three are not
 QNAP-specific at all - any long-uptime Linux host with an NVIDIA card can land
 on them.
 
+- QTS 6.1 shipped a 575 kernel module beside a 580 GPU Runtime, which broke
+  `nvidia-runtime` for every container. Passing `/dev/nvidia*` in directly and
+  letting the entrypoint fetch matching libraries fixed it; see
+  [When the host's NVIDIA driver halves do not match](#when-the-hosts-nvidia-driver-halves-do-not-match).
 - Container Station registers the NVIDIA runtime as `nvidia-runtime`, not
   `nvidia`. `NVIDIA_DRIVER_CAPABILITIES` must include `compute` - NVENC loads
   without it and then fails at `cuInit`.

@@ -39,15 +39,15 @@ ENV NVIDIA_DRIVER_CAPABILITIES=compute,video,utility \
 
 WORKDIR /app
 COPY app/ /app/
-COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+COPY docker-entrypoint.sh nvidia-libs.sh /usr/local/bin/
 # This repo is edited on Windows, where a checkout can carry CRLF - and a CR on
 # the shebang line makes the kernel hunt for an interpreter named "sh\r".
-RUN sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh \
+RUN sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh /usr/local/bin/nvidia-libs.sh \
     && chmod +x /usr/local/bin/docker-entrypoint.sh
 
 # Declared down here so bumping a version does not invalidate the apt layer.
 # The release workflow passes both; the defaults keep a local build working.
-ARG VERSION=1.7.5
+ARG VERSION=1.8.0
 ARG REVISION=unknown
 
 # VERSION is the LABELs below and nothing else. It used to also become

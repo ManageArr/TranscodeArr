@@ -1,6 +1,6 @@
 # TranscodeArr - example compose file. This container needs nothing else
 # running to work. Copy it, then change four things:
-#   1. the GPU section: keep ONE of the four blocks below, delete the rest
+#   1. the GPU section: keep ONE of the five blocks below, delete the rest
 #   2. nothing, for the key: left empty, the container generates one on its
 #      first boot and prints it to the log. Set it only if you want to choose.
 #   3. the two volume paths, and WATCH_ROOTS to a folder underneath them.
@@ -38,6 +38,18 @@ services:
     # the container with "unknown or invalid runtime name", so confirm what
     # your host actually calls it: docker info | grep -i runtimes
     # runtime: nvidia-runtime
+
+    # ---- GPU, option 5: NVIDIA without the runtime. For a host whose kernel
+    # module and NVIDIA runtime libraries are different versions (QNAP QTS 6.1:
+    # "driver/library version mismatch" and the container never starts). Delete
+    # the deploy: block; the entrypoint downloads libraries matching the loaded
+    # driver into /config/nvidia once per driver version. See the README.
+    # devices:
+    #   - /dev/nvidia0
+    #   - /dev/nvidiactl
+    #   - /dev/nvidia-uvm
+    #   - /dev/nvidia-uvm-tools
+    #   - /dev/nvidia-modeset
 
     # ---- GPU, option 3: Intel QSV or AMD VAAPI. Delete the deploy: block
     # and pass the render node through instead. It is owned by a group that

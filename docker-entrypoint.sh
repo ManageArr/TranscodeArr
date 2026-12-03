@@ -15,6 +15,11 @@ PGID="${PGID:-1000}"
 # allowed to chown.
 CONFIG_DIR="${CONFIG_DIR:-/config}"
 
+# Before every early exit below: a container that is already dropped, or runs as
+# root, needs matching NVIDIA libraries just the same.
+. /usr/local/bin/nvidia-libs.sh
+nvidia_libs || true
+
 # Something already dropped us (compose `user:`, a k8s securityContext). There
 # is nothing left to do and every command below would fail on permissions, so
 # an upgrade must not turn one of those stacks into a restart loop.
