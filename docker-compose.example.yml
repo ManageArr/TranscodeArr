@@ -48,8 +48,9 @@ services:
     #   - /dev/nvidia0
     #   - /dev/nvidiactl
     #   - /dev/nvidia-uvm
-    #   - /dev/nvidia-uvm-tools
-    #   - /dev/nvidia-modeset
+    # Only these three: a listed node that is missing at boot stops the
+    # container from being created, and nvidia-modeset / nvidia-uvm-tools are
+    # not always there. NVENC needs neither.
 
     # ---- GPU, option 3: Intel QSV or AMD VAAPI. Delete the deploy: block
     # and pass the render node through instead. It is owned by a group that

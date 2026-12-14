@@ -935,9 +935,15 @@ devices:
   - /dev/nvidia0
   - /dev/nvidiactl
   - /dev/nvidia-uvm
-  - /dev/nvidia-uvm-tools
-  - /dev/nvidia-modeset
 ```
+
+List these three and no more. Docker refuses to create a container when a
+listed device node does not exist, and that failure is never retried, so an
+optional node is a way to stay down after a reboot. `/dev/nvidia-modeset` and
+`/dev/nvidia-uvm-tools` are for displays and profilers, NVENC does not use
+them, and the driver only creates them on demand: after a QTS 6.1 firmware
+update the modeset node was simply absent at boot and the container stayed
+down until someone looked.
 
 At every start the entrypoint reads the loaded driver version from
 `/proc/driver/nvidia/version`. If no libraries for that exact version are in
