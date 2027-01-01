@@ -17,9 +17,23 @@ not the running build - the exact failure the version field exists to prevent.
 Entries are grouped by what they mean for someone running this, not by which
 file moved.
 
-`1.8.0` is the release to run. Everything in the sections below is in it and is
+`1.8.1` is the release to run. Everything in the sections below is in it and is
 still true; those sections are kept because the reasoning behind each rule is
 the point of this file, and the patch releases changed little of it.
+
+## [1.8.1] - 2027-01-01
+
+### Fixed
+
+- **A file that failed on its own content is no longer re-queued until it
+  changes.** Check for files skips the retry cooldown, so every manual scan
+  queued truncated sources again, and the new queued job hid them from Failed.
+  Nine files had failed verification 84 to 103 times each. A scan, forced or
+  not, now leaves a failed file alone until its mtime or ctime moves past that
+  job, which is what a replacement landing at the path does. GPU-unavailable
+  and interrupted failures still retry on the cooldown, Retry on a job still
+  forces it, and the scan summary counts these as "failed before and
+  unchanged since".
 
 ## [1.8.0] - 2026-12-03
 
