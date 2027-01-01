@@ -575,6 +575,21 @@ def retry_cooldown_hours(error: str | None, failed_hours: float, encoder_minutes
     return failed_hours
 
 
+def failed_on_same_file(error: str | None, finished: float | None, changed_at: float) -> bool:
+    """Did the last job fail on THIS file, with nothing about the file changed since?
+
+    Then another attempt ends the same way: the input decides a verdict like a
+    truncated source, and re-running it every scan - the manual Check for files
+    included - kept a handful of files looping for a month while the Failed list
+    showed them as queued. A transient failure (GPU away, process killed) is not
+    a verdict on the file, so it keeps retrying on the cooldown. changed_at is
+    max(mtime, ctime): an import or rename over the path moves ctime.
+    """
+    if finished is None or (error or "").startswith((ENCODER_UNAVAILABLE, INTERRUPTED)):
+        return False
+    return changed_at <= finished
+
+
 def is_stalled(seconds_since_progress: float, timeout_minutes: float) -> bool:
     """Has an encode gone quiet for long enough to be dead rather than slow?
 

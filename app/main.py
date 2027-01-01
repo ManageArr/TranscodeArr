@@ -2532,7 +2532,7 @@ def scan_once(force: bool = False) -> dict:
     # Eligible, stable, and still not queued. Split by reason, because "nothing
     # new to convert" and "23 files are sitting out a cooldown you can override"
     # are different answers and only one of them means there is nothing to do.
-    cooling = pending = waiting = 0
+    cooling = pending = waiting = failed_unchanged = 0
     missing: list[str] = []
     # A candidate the stability window has not finished holding yet. Worth
     # counting separately: "found nothing to do" and "found six files that are
@@ -2600,7 +2600,21 @@ def scan_once(force: bool = False) -> dict:
                         # container instead of re-encoded.
                         protected = core.matches_skip(name, skip_patterns)
                         kind = "reveal" if (hidden and ext == ".mp4") or protected else "transcode"
-                        if enqueue(resolved, kind, force=force):
+                        last = conn.execute(
+                            "SELECT state, finished, error FROM jobs WHERE path=? ORDER BY created DESC LIMIT 1",
+                            (resolved,)).fetchone()
+                        try:
+                            st = os.stat(resolved)
+                            changed_at = max(st.st_mtime, st.st_ctime)
+                        except OSError:
+                            continue
+                        # Even on force: a person asking for a scan wants new work
+                        # found, not the same failure re-run. Retry on the job is
+                        # the door for a deliberate second try.
+                        if last and last["state"] == "failed" and core.failed_on_same_file(
+                                last["error"], last["finished"], changed_at):
+                            failed_unchanged += 1
+                        elif enqueue(resolved, kind, force=force):
                             queued += 1
                         else:
                             # enqueue says no without saying why, and the two
@@ -2664,7 +2678,7 @@ def scan_once(force: bool = False) -> dict:
     store.purge_expired_sessions(conn)
     conn.commit()
     return {"queued": queued, "eligible": hidden_found, "settling": settling, "cooling": cooling,
-            "waiting_on_replacement": waiting,
+            "waiting_on_replacement": waiting, "failed_unchanged": failed_unchanged,
             "already_queued": pending, "skipped_visible": visible_skipped,
             "missing_roots": missing, "at": now}
 
