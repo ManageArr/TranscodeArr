@@ -282,6 +282,33 @@ class WatcherKeepsQueueing(RunStateCase):
         # Both halves of the sentence in the UI: queued, and not being worked on.
         self.assertFalse(main.may_claim()[0])
 
+    def test_a_file_that_failed_is_not_requeued_until_it_changes(self):
+        """Even a forced scan leaves a failed, unchanged file in Failed.
+
+        Seen live: truncated sources failed verification 86 times each, because
+        every Check for files re-queued them and hid them from the Failed list.
+        """
+        path = self.settled_file(".Broken (2026).mkv")
+        conn = main.db()
+        conn.execute("INSERT INTO jobs (id, path, state, kind, created, finished, error) VALUES "
+                     "('j1', ?, 'failed', 'transcode', ?, ?, 'output failed verification: duration mismatch')",
+                     (path, time.time(), time.time() + 5))
+        conn.commit()
+        self.assertEqual(main.scan_once(force=True)["failed_unchanged"], 1)
+        self.assertEqual([r["state"] for r in conn.execute("SELECT state FROM jobs WHERE path=?", (path,))],
+                         ["failed"])
+        # A replacement landing at the path is new work.
+        later = time.time() + 60
+        os.utime(path, (later, later))
+        conn.execute("UPDATE jobs SET finished=? WHERE id='j1'", (later - 30,))
+        conn.commit()
+        os.utime(path, (later, later))
+        self.assertEqual(main.scan_once(force=True)["queued"], 1)
+
+    def test_a_gpu_failure_still_retries(self):
+        self.assertFalse(core.failed_on_same_file(core.ENCODER_UNAVAILABLE + " x", 10**12, 0))
+        self.assertTrue(core.failed_on_same_file("output lost every audio stream", 100, 50))
+
     def test_a_shut_window_does_not_stop_the_watcher_either(self):
         store.save_settings(main.db(), {"convert_window": "22:00-06:00"})
         self.at(12 * 60)

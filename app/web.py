@@ -1048,6 +1048,7 @@ async function scanNow(btn){
    // this button exists to remove.
    if(z.already_queued)bits.push(`${z.already_queued} already queued or running`);
    if(z.cooling)bits.push(`${z.cooling} held by the retry cooldown`);
+   if(z.failed_unchanged)bits.push(`${z.failed_unchanged} failed before and unchanged since - Retry them from Failed`);
    // Said separately because it does not end on a clock: it ends when a
    // different file lands, or when somebody dismisses the wait.
    if(z.waiting_on_replacement)bits.push(`${z.waiting_on_replacement} waiting on a replacement`);
