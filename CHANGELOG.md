@@ -17,9 +17,17 @@ not the running build - the exact failure the version field exists to prevent.
 Entries are grouped by what they mean for someone running this, not by which
 file moved.
 
-`1.8.1` is the release to run. Everything in the sections below is in it and is
+`1.8.2` is the release to run. Everything in the sections below is in it and is
 still true; those sections are kept because the reasoning behind each rule is
 the point of this file, and the patch releases changed little of it.
+
+## [1.8.2] - 2027-01-01
+
+### Fixed
+
+- The Dockerfile's default `VERSION` now matches the app again. The `v1.8.1`
+  tag failed its release build on exactly that check and published no image,
+  so 1.8.2 is the first image with the change below.
 
 ## [1.8.1] - 2027-01-01
 
